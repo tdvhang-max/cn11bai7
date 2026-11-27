@@ -1,0 +1,1190 @@
+<html lang="vi"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nông Trại Tri Thức - Hệ Thống Thi Trắc Nghiệm</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap');
+
+        :root {
+            --primary-green: #22c55e;
+            --dark-green: #166534;
+            --light-green: #dcfce7;
+            --orange: #f97316;
+            --sky-blue: #0ea5e9;
+            --danger: #ef4444;
+            --gray-light: #f1f5f9;
+            --gray-dark: #334155;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.4);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+
+        body {
+            background-color: #e2e8f0;
+            color: var(--gray-dark);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #game-bg-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect fill="%23a7f3d0" width="100" height="100"/></svg>') center/cover no-repeat;
+            z-index: -1;
+            transition: background 0.5s ease;
+        }
+
+        .hidden { display: none !important; }
+
+        /* UI Utilities */
+        .btn {
+            border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold;
+            cursor: pointer; transition: all 0.2s; font-size: 1rem;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+        .btn:active { transform: translateY(0); }
+        .btn-green { background: var(--primary-green); color: white; }
+        .btn-orange { background: var(--orange); color: white; }
+        .btn-blue { background: var(--sky-blue); color: white; }
+        .btn-red { background: var(--danger); color: white; }
+        .btn-gray { background: #94a3b8; color: white; }
+        .btn-outline { background: white; border: 2px solid var(--primary-green); color: var(--primary-green); }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        #custom-modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .modal-box {
+            background: white; padding: 30px; border-radius: 16px; max-width: 450px; width: 90%;
+            text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            animation: popIn 0.3s ease-out;
+            max-height: 90vh; overflow-y: auto;
+        }
+        @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .modal-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 15px; color: var(--gray-dark); white-space: pre-line; }
+        .modal-actions { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+        
+        #modal-prompt-container { margin-top: 15px; }
+
+        /* --- DASHBOARD THƯ VIỆN & SOẠN ĐỀ --- */
+        .dashboard-container {
+            max-width: 1100px; margin: 20px auto; padding: 20px;
+            background: rgba(255, 255, 255, 0.95); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gray-light); padding-bottom: 15px; margin-bottom: 20px; }
+        .header h1 { color: var(--dark-green); display: flex; align-items: center; gap: 10px; font-size: 1.8rem;}
+        
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; background: var(--gray-light); padding: 15px; border-radius: 8px; align-items: center;}
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; color: var(--gray-dark); font-size: 0.95rem;}
+        .form-control { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; }
+        .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left;}
+
+        /* Thư viện */
+        .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .lib-card {
+            background: white; border: 2px solid var(--primary-green); border-radius: 12px; padding: 20px;
+            cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.05); position: relative;
+        }
+        .lib-card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(34, 197, 94, 0.2); }
+        .lib-card-title { font-size: 1.3rem; font-weight: 800; color: var(--dark-green); margin-bottom: 10px; padding-right: 30px;}
+        .lib-card-stats { color: var(--gray-dark); font-size: 0.9rem; }
+        .lib-card-del { position: absolute; top: 15px; right: 15px; background: var(--gray-light); border: none; border-radius: 5px; padding: 5px 8px; cursor: pointer; color: var(--danger); font-size: 1.2rem;}
+        .lib-card-del:hover { background: #fee2e2; }
+
+        /* Question List */
+        .q-list { display: flex; flex-direction: column; gap: 10px; max-height: 600px; overflow-y: auto; padding-right: 5px;}
+        .q-item { background: white; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
+        .q-item-content { flex: 1; }
+        .q-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; margin-right: 5px; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd;}
+        .q-badge.vd { background: #fef08a; color: #a16207; border-color: #fde047;}
+        .q-badge.hieu { background: #dcfce7; color: #15803d; border-color: #bbf7d0;}
+        .q-badge.tf { background: #f3e8ff; color: #7e22ce; border-color: #e9d5ff;}
+        .q-item-actions { display: flex; gap: 5px; }
+        .correct-ans { color: var(--primary-green); font-weight: bold; }
+
+        /* --- STUDENT GAME UI (Glassmorphism) --- */
+        #game-container {
+            width: 100vw; height: 100vh;
+            display: flex; justify-content: center; align-items: center; padding: 20px;
+        }
+
+        .welcome-screen {
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            max-width: 600px; padding: 40px; position: relative;
+        }
+        .wooden-board {
+            background: #8B4513; color: white; padding: 15px 30px; border-radius: 8px;
+            border: 4px solid #5C2E0B; font-weight: 900; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            text-shadow: 1px 1px 2px black;
+        }
+        .board-left { position: absolute; left: -100px; bottom: 20px; transform: rotate(-5deg); }
+        .board-right { position: absolute; right: -100px; bottom: 20px; transform: rotate(5deg); }
+
+        .exam-layout {
+            display: flex; flex-direction: row; width: 100%; max-width: 1200px; height: 85vh;
+            overflow: hidden; padding: 0; background: rgba(255,255,255,0.75); 
+        }
+        .exam-sidebar {
+            width: 300px; border-right: 1px solid var(--glass-border); padding: 20px;
+            display: flex; flex-direction: column; background: rgba(255,255,255,0.4);
+        }
+        .exam-main {
+            flex: 1; padding: 30px; display: flex; flex-direction: column; overflow-y: auto;
+            position: relative;
+        }
+        
+        .q-nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 20px; overflow-y: auto; padding-bottom: 10px;}
+        .q-nav-btn {
+            aspect-ratio: 1; border-radius: 8px; border: 2px solid #cbd5e1; background: white;
+            font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center;
+            font-size: 1.1rem; color: #475569; transition: all 0.2s;
+        }
+        .q-nav-btn.active { border: 3px solid var(--orange); transform: scale(1.1); box-shadow: 0 0 10px rgba(251,146,60,0.5); z-index: 2;}
+        .q-nav-btn.answered { background: var(--primary-green); color: white; border-color: var(--dark-green); }
+        .q-nav-btn.skipped { background: var(--danger); color: white; border-color: #991b1b; }
+
+        .question-text { font-size: 1.5rem; font-weight: 800; margin-bottom: 25px; line-height: 1.4; color: #1e293b;}
+        .options-grid { display: flex; flex-direction: column; gap: 15px; margin-bottom: 30px; }
+        .option-btn {
+            background: white; border: 2px solid #cbd5e1; padding: 15px 20px; border-radius: 12px;
+            font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; gap: 15px;
+            transition: all 0.2s; text-align: left;
+        }
+        .option-btn:hover { border-color: var(--sky-blue); background: #f0f9ff; }
+        .option-btn.selected { background: #e0f2fe; border-color: var(--sky-blue); }
+        .option-letter {
+            background: var(--sky-blue); color: white; width: 40px; height: 40px; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center; font-weight: 900; flex-shrink: 0;
+        }
+        .option-btn.selected .option-letter { background: var(--orange); }
+
+        .exam-actions { display: flex; justify-content: space-between; margin-top: auto; padding-top: 20px; border-top: 2px dashed rgba(0,0,0,0.1);}
+        
+        .timer-container { text-align: center; margin-bottom: 15px; padding: 10px; background: rgba(255,255,255,0.8); border-radius: 8px;}
+        #quiz-timer-text { font-size: 2rem; font-weight: 900; color: var(--danger); font-family: monospace;}
+        @keyframes pulseTime { 0% { opacity: 1; color: var(--danger);} 50% { opacity: 0.5; color: #991b1b;} 100% { opacity: 1; color: var(--danger);} }
+
+        @media (max-width: 768px) {
+            .exam-layout { flex-direction: column; height: 100vh; max-height: 100vh; overflow-y: auto; }
+            .exam-sidebar { width: 100%; border-right: none; border-bottom: 2px solid var(--glass-border); padding: 15px; display: flex; flex-direction: column; flex: 0 0 auto;}
+            .q-nav-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; max-height: 150px; overflow-y: auto; padding: 5px; }
+            .q-nav-btn { aspect-ratio: unset; height: 35px; font-size: 0.9rem; }
+            .exam-main { padding: 15px; flex: 1 1 auto; overflow-y: auto;}
+            .board-left, .board-right { display: none; }
+            #screen-welcome h1 { font-size: 1.8rem; }
+            .question-text { font-size: 1.2rem; }
+            .option-btn { font-size: 1rem; padding: 10px 15px; }
+            .option-letter { width: 30px; height: 30px; }
+        }
+        @media (max-width: 480px) {
+            .q-nav-grid { grid-template-columns: repeat(7, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-bg-layer" style="background-image: none;"></div>
+
+    <!-- Hộp thoại Modal Tự tạo -->
+    <div id="custom-modal-overlay" class="hidden">
+        <div class="modal-box" id="modal-box-core">
+            <div class="modal-title" id="modal-msg">Hệ thống sẽ tạo ra 1 file HTML duy nhất chứa toàn bộ dữ liệu cấu trúc đề thi bạn đã thiết lập. Tiến hành tải xuống?</div>
+            
+            <div id="modal-prompt-container" class="hidden">
+                <input type="text" id="modal-input" class="form-control" style="text-align: center;" placeholder="Nhập giá trị...">
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-gray" id="modal-btn-cancel">Hủy</button>
+                <button class="btn btn-blue" id="modal-btn-ok">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="teacher-home-btn" class="btn btn-red hidden" style="position: fixed; top: 15px; right: 15px; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.5);" onclick="gameEngine.exitPreview()">
+        🏠 QUAY LẠI TRANG CHỦ SOẠN ĐỀ
+    </button>
+
+    <!-- ========================================== -->
+    <!-- MÀN HÌNH 1: QUẢN LÝ THƯ VIỆN CÂU HỎI -->
+    <!-- ========================================== -->
+    <div id="library-dashboard" class="dashboard-container hidden"></div>
+
+    <!-- ========================================== -->
+    <!-- MÀN HÌNH 2: SOẠN THẢO CHI TIẾT 1 THƯ VIỆN -->
+    <!-- ========================================== -->
+    <div id="teacher-dashboard" class="dashboard-container hidden"></div>
+
+    <!-- Modal Cài Đặt Xuất Đề -->
+    <div id="modal-settings" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; display:flex; justify-content:center; align-items:center;">
+        <div class="modal-box" style="text-align: left; max-width: 600px;">
+            <h2 style="margin-bottom:15px; text-align:center; color:var(--dark-green);">⚙ CÀI ĐẶT CẤU TRÚC ĐỀ THI</h2>
+            
+            <div class="settings-grid">
+                <div class="form-group">
+                    <label>Tổng thời gian (Phút):</label>
+                    <input type="number" id="set-time" class="form-control" value="15" placeholder="Để 0 nếu không giới hạn">
+                </div>
+                <div class="form-group">
+                    <label>Tổng số câu hỏi sẽ rút ra:</label>
+                    <input type="number" id="set-total" class="form-control" value="0" placeholder="Để 0 sẽ lấy toàn bộ">
+                </div>
+            </div>
+            
+            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #cbd5e1;">
+            <p style="font-size:0.9rem; color:var(--gray-dark); margin-bottom: 10px;"><b>Lọc cấu trúc đề:</b> (Hệ thống ưu tiên bốc đủ số lượng Tổng và Biết/Hiểu/Vận dụng. Nếu bạn cài đặt quá khắt khe khiến ngân hàng không đáp ứng đủ, hệ thống sẽ tự động bốc bù bằng các câu ngẫu nhiên khác để luôn đảm bảo ra đủ số câu Tổng).</p>
+
+            <div class="settings-grid">
+                <div class="form-group"><label>Số câu BIẾT:</label><input type="number" id="set-biet" class="form-control" placeholder="VD: 5"></div>
+                <div class="form-group"><label>Số câu HIỂU:</label><input type="number" id="set-hieu" class="form-control" placeholder="VD: 3"></div>
+                <div class="form-group"><label>Số câu VẬN DỤNG:</label><input type="number" id="set-vd" class="form-control" placeholder="VD: 2"></div>
+                
+                <div class="form-group"><label>Số câu 4 Lựa chọn (MCQ):</label><input type="number" id="set-mcq" class="form-control" placeholder=""></div>
+                <div class="form-group"><label>Số câu Đúng/Sai (TF):</label><input type="number" id="set-tf" class="form-control" placeholder=""></div>
+            </div>
+
+            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #cbd5e1;">
+            <div class="form-group">
+                <label>Link Google Sheets (Lưu điểm tự động):</label>
+                <input type="text" id="set-sheet-url" class="form-control" placeholder="https://script.google.com/macros/s/...">
+                <small style="color:var(--gray-dark);">Hệ thống sẽ tự động gửi dữ liệu với các biến: <b>HoTen, Lop, Diem, DeThi</b>.</small>
+            </div>
+
+            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #cbd5e1;">
+            <div class="form-group">
+                <label>Ảnh nền Game (Upload file ảnh của bạn):</label>
+                <input type="file" accept="image/*" class="form-control" onchange="app.handleBgUpload(event)">
+                <small style="color:var(--gray-dark);">Hệ thống sẽ mã hóa ảnh và nhúng trực tiếp vào file. Bạn chỉ cần tải file HTML đi bất cứ đâu cũng sẽ có ảnh nền này.</small>
+            </div>
+
+            <div style="display:flex; justify-content:center; gap:10px; margin-top:20px;">
+                <button class="btn btn-gray" onclick="document.getElementById('modal-settings').classList.add('hidden')">Đóng</button>
+                <button class="btn btn-green" onclick="app.saveSettings()">Lưu Cài Đặt</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa 1 Câu Hỏi -->
+    <div id="modal-single-q" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; display:flex; justify-content:center; align-items:center;">
+        <div style="background:white; padding:20px; border-radius:12px; width:90%; max-width:600px; max-height:90vh; overflow-y:auto; text-align: left;">
+            <h2 id="single-q-title" style="margin-bottom:15px; text-align:center;">Thêm Câu Hỏi</h2>
+            
+            <div class="settings-grid">
+                <div class="form-group">
+                    <label>Loại câu hỏi:</label>
+                    <select id="single-q-type" class="form-control" onchange="app.toggleQType()">
+                        <option value="mcq">4 Lựa chọn (A,B,C,D)</option>
+                        <option value="tf">Đúng / Sai</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Mức độ nhận thức:</label>
+                    <select id="single-q-level" class="form-control">
+                        <option value="Biết">Biết</option>
+                        <option value="Hiểu">Hiểu</option>
+                        <option value="Vận dụng">Vận dụng</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Nội dung câu hỏi:</label>
+                <textarea id="single-q-content" class="form-control" rows="3" placeholder="Nhập nội dung..."></textarea>
+            </div>
+
+            <div id="options-container">
+                <div class="form-group"><label>A.</label><input type="text" id="opt-0" class="form-control"></div>
+                <div class="form-group"><label>B.</label><input type="text" id="opt-1" class="form-control"></div>
+                <div class="form-group mcq-only"><label>C.</label><input type="text" id="opt-2" class="form-control"></div>
+                <div class="form-group mcq-only"><label>D.</label><input type="text" id="opt-3" class="form-control"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Đáp án đúng:</label>
+                <select id="single-q-correct" class="form-control">
+                    <option value="0">A (Hoặc ĐÚNG)</option><option value="1">B (Hoặc SAI)</option>
+                    <option value="2" class="mcq-only">C</option><option value="3" class="mcq-only">D</option>
+                </select>
+            </div>
+
+            <div style="display:flex; justify-content:center; gap:10px; margin-top:20px;">
+                <button class="btn btn-gray" onclick="document.getElementById('modal-single-q').classList.add('hidden')">Hủy</button>
+                <button class="btn btn-green" onclick="app.saveSingleQuestion()">Lưu Câu Hỏi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nhập Hàng Loạt -->
+    <div id="modal-bulk-q" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; display:flex; justify-content:center; align-items:center;">
+        <div style="background:white; padding:20px; border-radius:12px; width:90%; max-width:800px; text-align: left;">
+            <h2 style="margin-bottom:10px; text-align:center;">Nhập Câu Hỏi Hàng Loạt</h2>
+            <p style="font-size:0.9rem; color:gray; margin-bottom:10px;">Copy văn bản từ Word/PDF dán vào đây. Hệ thống tự nhận diện mức độ sau dấu gạch ngang (VD: Câu 1 - Vận dụng).<br>
+                <b>Định dạng 4 lựa chọn:</b><br>Câu 1 - Biết: Nội dung...<br>A. ...<br>B. ...<br>C. ...<br>D. ...<br>Đáp án: *A
+                <br><br><b>Định dạng Đúng/Sai:</b> (Chỉ cần 2 đáp án A và B)<br>Câu 2 - Hiểu: Nội dung...<br>A. Đúng<br>B. Sai<br>Đáp án: *B
+            </p>
+            <textarea id="bulk-text" class="form-control" rows="12" placeholder="Dán văn bản vào đây..."></textarea>
+            <div style="display:flex; justify-content:center; gap:10px; margin-top:20px;">
+                <button class="btn btn-gray" onclick="document.getElementById('modal-bulk-q').classList.add('hidden')">Hủy</button>
+                <button class="btn btn-green" onclick="app.processBulk()">Tiến Hành Phân Tích</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PHẦN HỌC SINH THI (GAME UI) -->
+    <!-- ========================================== -->
+    
+    <div id="game-container" class="">
+        <div id="screen-welcome" class="glass-panel welcome-screen">
+            <div class="wooden-board board-left">KIẾN THỨC HÔM NAY<br>VÌ NÔNG NGHIỆP NGÀY MAI 🌱</div>
+            <div class="wooden-board board-right">🌱 NÔNG NGHIỆP THÔNG MINH<br>TƯƠNG LAI XANH</div>
+            
+            <h1 style="color: var(--dark-green); font-size: 2.5rem; margin-bottom: 20px; text-shadow: 1px 1px 0px white;">🌾 CHINH PHỤC TRI THỨC</h1>
+            <h3 id="display-quiz-title" style="color: var(--gray-dark); margin-bottom: 30px; font-weight: bold; background: white; padding: 5px 15px; border-radius: 20px;">k11 bài 7</h3>
+            
+            <input type="text" id="player-name" class="form-control" placeholder="Nhập Họ và Tên của bạn" style="font-size: 1.2rem; text-align: center; margin-bottom: 10px; width: 80%; border: 3px solid var(--primary-green);">
+            <input type="text" id="player-class" class="form-control" placeholder="Nhập Lớp của bạn (VD: 10A1)" style="font-size: 1.2rem; text-align: center; margin-bottom: 25px; width: 80%; border: 3px solid var(--sky-blue);">
+            
+            <button class="btn btn-green" style="font-size: 1.5rem; padding: 15px 40px; text-transform: uppercase;" onclick="gameEngine.startExam()">🚀 Bắt đầu thi</button>
+        </div>
+
+        <div id="screen-exam" class="glass-panel exam-layout hidden">
+            <div class="exam-sidebar">
+                <div class="timer-container">
+                    <div style="font-size: 0.9rem; font-weight: bold; color: var(--gray-dark);">THỜI GIAN CÒN LẠI</div>
+                    <div id="quiz-timer-text" style="animation: auto ease 0s 1 normal none running none;">14:40</div>
+                </div>
+                
+                <h3 style="text-align: center; margin: 10px 0; color: var(--dark-green); font-size: 1.1rem;">BẢNG CÂU HỎI</h3>
+                <div class="q-nav-grid" id="q-nav-grid"><button class="q-nav-btn answered">1</button><button class="q-nav-btn unanswered active">2</button><button class="q-nav-btn unanswered">3</button><button class="q-nav-btn unanswered">4</button><button class="q-nav-btn unanswered">5</button><button class="q-nav-btn unanswered">6</button><button class="q-nav-btn unanswered">7</button><button class="q-nav-btn unanswered">8</button><button class="q-nav-btn unanswered">9</button><button class="q-nav-btn unanswered">10</button><button class="q-nav-btn unanswered">11</button><button class="q-nav-btn unanswered">12</button><button class="q-nav-btn unanswered">13</button><button class="q-nav-btn unanswered">14</button><button class="q-nav-btn unanswered">15</button><button class="q-nav-btn unanswered">16</button><button class="q-nav-btn unanswered">17</button><button class="q-nav-btn unanswered">18</button><button class="q-nav-btn unanswered">19</button><button class="q-nav-btn unanswered">20</button><button class="q-nav-btn unanswered">21</button><button class="q-nav-btn unanswered">22</button><button class="q-nav-btn unanswered">23</button><button class="q-nav-btn unanswered">24</button><button class="q-nav-btn unanswered">25</button><button class="q-nav-btn unanswered">26</button><button class="q-nav-btn unanswered">27</button><button class="q-nav-btn unanswered">28</button><button class="q-nav-btn unanswered">29</button><button class="q-nav-btn unanswered">30</button><button class="q-nav-btn unanswered">31</button><button class="q-nav-btn unanswered">32</button><button class="q-nav-btn unanswered">33</button><button class="q-nav-btn unanswered">34</button><button class="q-nav-btn unanswered">35</button><button class="q-nav-btn unanswered">36</button></div>
+                
+                <button class="btn btn-blue" style="width:100%; margin-top: auto; padding: 15px;" onclick="gameEngine.submitExamConfirm()">NỘP BÀI KẾT THÚC</button>
+            </div>
+
+            <div class="exam-main">
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold; color:var(--dark-green);">
+                    <span>Đang làm bài...</span>
+                    <span>Câu: <span id="quiz-progress">2/36</span></span>
+                </div>
+                
+                <h2 class="question-text" id="quiz-question">Câu 2: Nhóm chất dinh dưỡng nào sau đây đều cung cấp năng lượng cho vật nuôi?</h2>
+                <div class="options-grid" id="quiz-options"><button class="option-btn"><span class="option-letter">A</span> <span>Carbohydrate, lipid, protein.</span></button><button class="option-btn"><span class="option-letter">B</span> <span>Khoáng đa lượng, khoáng vi lượng, vitamin.</span></button><button class="option-btn"><span class="option-letter">C</span> <span>Vitamin, khoáng đa lượng, nước.</span></button><button class="option-btn"><span class="option-letter">D</span> <span>Khoáng vi lượng, vitamin, nước.</span></button></div>
+
+                <div class="exam-actions">
+                    <button class="btn btn-outline" onclick="gameEngine.prevQuestion()">⬅ Quay lại</button>
+                    <button class="btn btn-orange" onclick="gameEngine.skipQuestion()">Bỏ qua (Đỏ) 🔴</button>
+                    <button class="btn btn-green" onclick="gameEngine.nextQuestion()">Tiếp theo ➡</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-result" class="glass-panel welcome-screen hidden">
+            <h1 style="color: var(--dark-green); font-size: 3rem; margin-bottom: 10px;">🏆 HOÀN THÀNH!</h1>
+            <h2 id="result-name" style="color: var(--orange); margin-bottom: 20px; font-weight: 900; font-size: 1.8rem;">s - Lớp: s</h2>
+            
+            <div style="background: rgba(255,255,255,0.9); padding: 30px; border-radius: 16px; margin-bottom: 30px; width: 100%; box-shadow: inset 0 0 20px rgba(0,0,0,0.05);">
+                <div style="font-size: 1.2rem; color: var(--gray-dark); margin-bottom: 10px;">Tổng điểm của bạn:</div>
+                <div id="result-score" style="font-size: 5rem; font-weight: 900; color: var(--danger); line-height: 1; text-shadow: 2px 2px 0px white;">0.3</div>
+                <div style="font-size: 1.3rem; font-weight: bold; margin-top: 15px; color: var(--dark-green);" id="result-stats">Đúng: 1 / 36 câu</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Injection Point (Cho Export) -->
+    <script id="injected-data">
+        window.isStudentExport = true; 
+        window.exportedData = {"title":"k11 bài 7","timeLimit":15,"bgBase64":"","sheetUrl":"https://script.google.com/macros/s/AKfycbxkw20IzTSihDBfugfukFofb_EfCQ50lKN3wGodlESW6hksTCdNL0hxeR0_YE553Tb3Qw/exec","questions":[{"id":"q_1795820074913tavsv","content":"Tiêu chuẩn ăn của vật nuôi được biểu thị bằng nội dung nào sau đây?","options":["Các chỉ số dinh dưỡng.","Khối lượng từng loại thức ăn cụ thể.","Số bữa ăn trong một ngày.","Giá thành một kilôgam thức ăn."],"correctAnswer":0,"type":"mcq","level":"Biết"},{"id":"q_17958200749135swm4","content":"Lượng các chất dinh dưỡng cần cung cấp cho vật nuôi để duy trì sự sống và tạo sản phẩm được gọi là gì?","options":["Nhu cầu dinh dưỡng của vật nuôi.","Tiêu chuẩn ăn của vật nuôi.","Thành phần dinh dưỡng của thức ăn.","Khẩu phần ăn của vật nuôi."],"correctAnswer":0,"type":"mcq","level":"Biết"},{"id":"q_1795820074913dd5s3","content":"Các nguyên tố khoáng vi lượng (Fe, Cu, Co, Mn, Zn,…) là thành phần cấu trúc bắt buộc của chất nào sau đây?","options":["Chất xơ có trong thức ăn thô xanh.","Một số enzyme xúc tác phản ứng sinh hóa.","Lipid dự trữ trong mô mỡ dưới da.","Carbohydrate dự trữ năng lượng trong gan."],"correctAnswer":1,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913xecvg","content":"Nhu cầu dinh dưỡng của vật nuôi là căn cứ quan trọng để xác định nội dung nào sau đây?","options":["Lịch tiêm phòng và lịch tẩy giun.","Kiểu chuồng nuôi và mật độ nuôi.","Tiêu chuẩn ăn và khẩu phần ăn.","Giống vật nuôi và phương thức nuôi."],"correctAnswer":2,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913iev9a","content":"Muốn xây dựng tiêu chuẩn ăn cho vật nuôi, cần tiến hành việc nào sau đây?","options":["Căn cứ vào giá bán sản phẩm chăn nuôi.","Dùng chung một tiêu chuẩn cho mọi loài.","Thực hiện thí nghiệm với từng loài, từng độ tuổi.","Căn cứ vào lượng thức ăn sẵn có trong kho."],"correctAnswer":2,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913kfvc7","content":"Khoáng đa lượng (Ca, P, Mg, Na, Cl,…) có vai trò nào sau đây đối với cơ thể vật nuôi?","options":["Là nguồn cung cấp năng lượng chủ yếu cho cơ thể.","Là nguyên liệu chính để cơ thể tổng hợp protein.","Là thành phần chính của chất xơ trong thức ăn.","Tham gia vào co cơ, dẫn truyền xung thần kinh."],"correctAnswer":3,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913p7n68","content":"Thức ăn cần cung cấp cho một vật nuôi trong một ngày đêm để đáp ứng nhu cầu dinh dưỡng cho vật nuôi duy trì các hoạt động sống và tạo sản phẩm được gọi là gì?","options":["Nhu cầu duy trì.","Thành phần dinh dưỡng.","Khẩu phần ăn.","Tiêu chuẩn ăn."],"correctAnswer":2,"type":"mcq","level":"Biết"},{"id":"q_1795820074913xc3dk","content":"Nhóm thức ăn giàu khoáng tham gia vào cấu trúc một số protein chức năng (enzyme, hormone) để","options":["Dự trữ mỡ dưới da giúp vật nuôi chống rét.","Xúc tác và điều hòa các phản ứng sinh hóa trong cơ thể.","Cung cấp nguồn năng lượng chủ yếu cho cơ thể của vật nuôi.","Thay thế protein thô trong khẩu phần ăn."],"correctAnswer":1,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913ibyyk","content":"Thức ăn chăn nuôi có vai trò nào sau đây đối với vật nuôi?","options":["Cung cấp chất dinh dưỡng để sinh trưởng, phát triển.","Thay thế việc tiêm vaccine cho vật nuôi.","Tiêu diệt mầm bệnh trong cơ thể vật nuôi.","Cung cấp sức kéo, phân bón cho trồng trọt."],"correctAnswer":0,"type":"mcq","level":"Biết"},{"id":"q_1795820074913lqvfa","content":"Ngoài năng lượng, protein, chất khoáng, vitamin, khi xây dựng tiêu chuẩn ăn cần quan tâm đến hàm lượng các chất nào sau đây?","options":["Nước uống và các chất độn.","Chất xơ và các amino acid thiết yếu.","Phẩm màu và chất tạo mùi.","Chất bảo quản và chất chống mốc."],"correctAnswer":1,"type":"mcq","level":"Biết"},{"id":"q_1795820074913uyke0","content":"Nhóm thức ăn giàu khoáng có vai trò nào sau đây đối với vật nuôi?","options":["Là nguyên liệu tổng hợp protein đặc trưng.","Là nguồn cung cấp năng lượng chủ yếu.","Là thành phần chính của chất xơ.","Tham gia vào cấu trúc xương của vật nuôi."],"correctAnswer":3,"type":"mcq","level":"Hiểu"},{"id":"q_17958200749137q05d","content":"Lượng chất dinh dưỡng để bò sữa tạo ra sữa là ví dụ về nội dung nào sau đây?","options":["Khẩu phần duy trì.","Nhu cầu sản xuất.","Nhu cầu duy trì.","Tiêu chuẩn ăn."],"correctAnswer":1,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913zbnld","content":"Trong thức ăn, chất dinh dưỡng nào sau đây được vật nuôi sử dụng để tổng hợp enzyme, hormone, tạo các mô và tạo sản phẩm chăn nuôi?","options":["Nước.","Vitamin.","Vitamin.","Protein."],"correctAnswer":3,"type":"mcq","level":"Hiểu"},{"id":"q_17958200749132oa6j","content":"Để đảm bảo tiêu chuẩn ăn của vật nuôi, người chăn nuôi cần thực hiện việc nào sau đây?","options":["Giảm lượng nước uống của vật nuôi.","Thay đổi giống vật nuôi đang nuôi.","Tăng số bữa ăn lên gấp đôi mỗi ngày.","Lập khẩu phần từ các loại thức ăn cụ thể."],"correctAnswer":3,"type":"mcq","level":"Vận dụng"},{"id":"q_179582007491375qhz","content":"Nhóm chất dinh dưỡng nào sau đây đều cung cấp năng lượng cho vật nuôi?","options":["Carbohydrate, lipid, protein.","Khoáng đa lượng, khoáng vi lượng, vitamin.","Vitamin, khoáng đa lượng, nước.","Khoáng vi lượng, vitamin, nước."],"correctAnswer":0,"type":"mcq","level":"Biết"},{"id":"q_17958200749138zyyd","content":"Khẩu phần ăn là lượng các loại thức ăn cung cấp hằng ngày nhằm đảm bảo điều nào sau đây cho vật nuôi?","options":["Tăng khối lượng thật nhanh bất kể chi phí.","Duy trì sự sống và sản xuất đạt tiêu chuẩn.","Thay thế hoàn toàn nước uống hằng ngày.","Ăn hết lượng thức ăn có trong chuồng."],"correctAnswer":1,"type":"mcq","level":"Biết"},{"id":"q_1795820074913by7gm","content":"Tiêu chuẩn ăn đã được cụ thể hóa bằng các loại thức ăn xác định với khối lượng hoặc tỉ lệ nhất định được gọi là gì?","options":["Khẩu phần ăn.","Nhu cầu dinh dưỡng.","Thành phần dinh dưỡng.","Chỉ số dinh dưỡng."],"correctAnswer":0,"type":"mcq","level":"Biết"},{"id":"q_179582007491394m3k","content":"Nhu cầu dinh dưỡng của vật nuôi phụ thuộc vào yếu tố nào sau đây?","options":["Số lần quét dọn chuồng nuôi trong ngày.","Giai đoạn phát triển của cơ thể vật nuôi.","Giá bán sản phẩm chăn nuôi trên thị trường.","Hình dạng máng ăn trong chuồng nuôi."],"correctAnswer":1,"type":"mcq","level":"Biết"},{"id":"q_1795820074913cfhol","content":"Chất dinh dưỡng nào sau đây là nguồn cung cấp năng lượng chủ yếu cho vật nuôi?","options":["Vitamin.","Carbohydrate.","Protein.","Chất khoáng."],"correctAnswer":1,"type":"mcq","level":"Biết"},{"id":"q_1795820074913p3e56","content":"Sử dụng tối đa nguồn nguyên liệu có ở địa phương khi lập khẩu phần ăn nhằm mục đích nào sau đây?","options":["Bỏ qua việc xác định tiêu chuẩn ăn.","Tăng nhu cầu dinh dưỡng của vật nuôi.","Giảm chi phí, hạ giá thành sản phẩm chăn nuôi.","Giảm nhu cầu duy trì của vật nuôi."],"correctAnswer":2,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913sbuuu","content":"Thức ăn chăn nuôi chứa hai thành phần chính nào sau đây?","options":["Lipid và chất xơ.","Nước và chất khô.","Protein và carbohydrate.","Vitamin và chất khoáng."],"correctAnswer":1,"type":"mcq","level":"Biết"},{"id":"q_1795820074913v4vxf","content":"Mỗi lợn nái hậu bị (khối lượng khoảng 66 – 80 kg) được cho ăn: rau lang: 5 kg; cám loại 2: 1,5 kg; ngô: 0,45 kg; bột cá: 0,1 kg và khô dầu lạc: 0,2 kg. Các thông tin này là ví dụ về nội dung nào sau đây?","options":["Nhu cầu dinh dưỡng của lợn nái hậu bị.","Tiêu chuẩn ăn của lợn nái hậu bị.","Khẩu phần ăn của lợn nái hậu bị.","Thành phần dinh dưỡng của thức ăn."],"correctAnswer":2,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913w4jrj","content":"Nguyên tố khoáng nào sau đây thuộc nhóm khoáng vi lượng?","options":["Na.","Mn.","Ca.","Mg."],"correctAnswer":1,"type":"mcq","level":"Biết"},{"id":"q_1795820074913mp7oy","content":"Phối trộn thức ăn là giải pháp mang lại lợi ích nào sau đây cho người chăn nuôi?","options":["Bỏ qua việc xác định tiêu chuẩn ăn.","Giảm chi phí trong chăn nuôi.","Thay thế hoàn toàn thức ăn thô xanh.","Giảm số loại nguyên liệu trong khẩu phần."],"correctAnswer":1,"type":"mcq","level":"Hiểu"},{"id":"q_179582007491342f1m","content":"Khẩu phần ăn là tiêu chuẩn ăn đã được \"cụ thể hóa\". Cách hiểu nào sau đây đúng về việc \"cụ thể hóa\" này?","options":["Lượng thức ăn một ngày được chia đều cho các bữa ăn.","Các chỉ số dinh dưỡng được chuyển thành lượng các loại thức ăn xác định.","Các loại thức ăn được chuyển thành các chỉ số năng lượng, protein.","Nhu cầu duy trì được chuyển hoàn toàn thành nhu cầu sản xuất."],"correctAnswer":1,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913ks7lm","content":"Premix được trộn vào thức ăn chăn nuôi nhằm bổ sung thành phần nào sau đây cho vật nuôi?","options":["Nguồn năng lượng chủ yếu cho hoạt động sống.","Nguồn protein chính để tạo các mô cơ thể.","Các chất khoáng, vitamin có hoạt tính sinh học cao.","Lượng chất xơ giúp tiêu hóa thức ăn thô."],"correctAnswer":2,"type":"mcq","level":"Hiểu"},{"id":"q_17958200749130ebiz","content":"Khẩu phần ăn của vật nuôi gồm những loại nào sau đây?","options":["Khẩu phần chính và khẩu phần phụ.","Khẩu phần mùa khô và khẩu phần mùa mưa.","Khẩu phần buổi sáng và khẩu phần buổi chiều.","Khẩu phần duy trì và khẩu phần sản xuất."],"correctAnswer":3,"type":"mcq","level":"Biết"},{"id":"q_1795820074913dygfm","content":"Nhu cầu sản xuất của vật nuôi là lượng chất dinh dưỡng để","options":["Giữ khối lượng cơ thể không tăng, không giảm.","Duy trì thân nhiệt khi không tạo sản phẩm.","Duy trì các hoạt động sinh lí tối thiểu.","Tăng khối lượng cơ thể và tạo ra sản phẩm."],"correctAnswer":3,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913706ri","content":"Ngoài cung cấp năng lượng cho các hoạt động sống, nhóm thức ăn giàu năng lượng còn có vai trò nào sau đây?","options":["Tăng cường sức đề kháng của cơ thể.","Tham gia vào cấu trúc xương của vật nuôi.","Tham gia tạo nên sản phẩm như thịt, trứng, sữa.","Là nguyên liệu tổng hợp protein đặc trưng."],"correctAnswer":2,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913d6uqo","content":"Lượng chất dinh dưỡng tối thiểu để vật nuôi tồn tại, duy trì thân nhiệt và các hoạt động sinh lí trong trạng thái không tăng, không giảm khối lượng, không tạo sản phẩm được gọi là gì?","options":["Nhu cầu duy trì.","Khẩu phần duy trì.","Tiêu chuẩn ăn.","Nhu cầu sản xuất."],"correctAnswer":0,"type":"mcq","level":"Hiểu"},{"id":"q_17958200749138otxy","content":"Nhu cầu dinh dưỡng của vật nuôi gồm những loại nào sau đây?","options":["Nhu cầu vận động và nhu cầu nghỉ ngơi.","Nhu cầu chuồng trại và nhu cầu vệ sinh.","Nhu cầu duy trì và nhu cầu sản xuất.","Nhu cầu nước uống và nhu cầu ánh sáng."],"correctAnswer":2,"type":"mcq","level":"Biết"},{"id":"q_1795820074913jpjbv","content":"Nguyên tố khoáng nào sau đây thuộc nhóm khoáng đa lượng?","options":["Cu.","Zn.","P.","Fe."],"correctAnswer":2,"type":"mcq","level":"Biết"},{"id":"q_1795820074913qm5rh","content":"Thành phần nào sau đây thuộc nhóm chất hữu cơ trong chất khô của thức ăn chăn nuôi?","options":["Nước.","Vitamin.","Vitamin.","Khoáng đa lượng."],"correctAnswer":1,"type":"mcq","level":"Biết"},{"id":"q_1795820074913yr9tx","content":"Lập khẩu phần ăn đảm bảo các nguyên tắc nhằm mục đích nào sau đây?","options":["Giúp vật nuôi không cần uống nước.","Giúp giảm số bữa ăn trong ngày.","Giúp giảm số bữa ăn trong ngày.","Giúp vật nuôi tiêu hóa, hấp thụ dinh dưỡng tốt."],"correctAnswer":3,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913oapjn","content":"Với mỗi lợn nái ở giai đoạn hậu bị (khối lượng khoảng 66 – 80 kg): năng lượng 7 000 Kcal; protein 308 g; Ca 16 g; P 11 g; NaCl 11 g. Các thông tin này là ví dụ về nội dung nào sau đây?","options":["Thành phần dinh dưỡng của thức ăn.","Tiêu chuẩn ăn của lợn nái hậu bị.","Nhu cầu duy trì của lợn nái hậu bị.","Khẩu phần ăn của lợn nái hậu bị."],"correctAnswer":1,"type":"mcq","level":"Hiểu"},{"id":"q_1795820074913j6l29","content":"Nhóm thức ăn giàu vitamin có vai trò nào sau đây đối với vật nuôi?","options":["Là nguyên liệu chính cấu tạo nên xương.","Là nguyên liệu tổng hợp protein đặc trưng.","Điều hòa quá trình trao đổi chất trong cơ thể.","Là nguồn cung cấp năng lượng chủ yếu."],"correctAnswer":2,"type":"mcq","level":"Hiểu"}]};
+    </script>
+
+    <script>
+        const ui = {
+            resetModal() {
+                document.getElementById('modal-btn-cancel').classList.add('hidden');
+                document.getElementById('modal-prompt-container').classList.add('hidden');
+                document.getElementById('modal-input').value = '';
+                document.getElementById('modal-btn-ok').onclick = null;
+                document.getElementById('modal-btn-cancel').onclick = null;
+            },
+            showAlert(msg, callback = null) {
+                this.resetModal();
+                const overlay = document.getElementById('custom-modal-overlay');
+                document.getElementById('modal-msg').innerText = msg;
+                const okBtn = document.getElementById('modal-btn-ok');
+                
+                okBtn.onclick = () => { 
+                    overlay.classList.add('hidden'); 
+                    if(callback) callback(); 
+                };
+                overlay.classList.remove('hidden');
+            },
+            showConfirm(msg, yesCallback, noCallback = null) {
+                this.resetModal();
+                const overlay = document.getElementById('custom-modal-overlay');
+                document.getElementById('modal-msg').innerText = msg;
+                document.getElementById('modal-btn-cancel').classList.remove('hidden');
+                
+                document.getElementById('modal-btn-ok').onclick = () => { 
+                    overlay.classList.add('hidden'); 
+                    if(yesCallback) yesCallback(); 
+                };
+                document.getElementById('modal-btn-cancel').onclick = () => { 
+                    overlay.classList.add('hidden'); 
+                    if(noCallback) noCallback(); 
+                };
+                overlay.classList.remove('hidden');
+            },
+            prompt(msg, defaultText, callback) {
+                this.resetModal();
+                const overlay = document.getElementById('custom-modal-overlay');
+                document.getElementById('modal-msg').innerText = msg;
+                
+                const inputContainer = document.getElementById('modal-prompt-container');
+                const inputEl = document.getElementById('modal-input');
+                inputContainer.classList.remove('hidden');
+                inputEl.value = defaultText || '';
+                
+                document.getElementById('modal-btn-cancel').classList.remove('hidden');
+                
+                document.getElementById('modal-btn-ok').onclick = () => { 
+                    const val = inputEl.value.trim();
+                    overlay.classList.add('hidden'); 
+                    if(callback) callback(val); 
+                };
+                document.getElementById('modal-btn-cancel').onclick = () => {
+                    overlay.classList.add('hidden');
+                    if(callback) callback(null); 
+                };
+                
+                overlay.classList.remove('hidden');
+                setTimeout(() => inputEl.focus(), 100);
+            }
+        };
+
+        const app = {
+            libraries: [],
+            currentLibId: null,
+            editingQIndex: null, // Dùng để theo dõi xem có đang sửa câu hỏi nào không
+
+            init() {
+                if (window.isStudentExport) {
+                    document.getElementById('library-dashboard').classList.add('hidden');
+                    document.getElementById('teacher-dashboard').classList.add('hidden');
+                    document.getElementById('game-container').classList.remove('hidden');
+                    if (window.exportedData.bgBase64) {
+                        document.getElementById('game-bg-layer').style.backgroundImage = `url('${window.exportedData.bgBase64}')`;
+                    }
+                    gameEngine.init(window.exportedData);
+                } else {
+                    this.loadLocal();
+                    this.renderLibraries();
+                }
+            },
+
+            loadLocal() {
+                const savedLibs = localStorage.getItem('nongTrai_Libraries');
+                if (savedLibs) {
+                    this.libraries = JSON.parse(savedLibs);
+                } else {
+                    const oldQs = localStorage.getItem('nongTrai_Questions');
+                    if (oldQs) {
+                        this.libraries.push({
+                            id: 'lib_' + Date.now(),
+                            name: localStorage.getItem('nongTrai_Title') || 'Bộ đề mặc định',
+                            bgBase64: localStorage.getItem('nongTrai_Bg') || '',
+                            settings: { time: localStorage.getItem('nongTrai_Time')||15, total: 0, biet:0, hieu:0, vd:0, mcq:0, tf:0, sheetUrl: 'https://script.google.com/macros/s/AKfycbxkw20IzTSihDBfugfukFofb_EfCQ50lKN3wGodlESW6hksTCdNL0hxeR0_YE553Tb3Qw/exec' },
+                            questions: JSON.parse(oldQs)
+                        });
+                        localStorage.removeItem('nongTrai_Questions'); 
+                        this.saveLocal();
+                    }
+                }
+            },
+
+            saveLocal() {
+                localStorage.setItem('nongTrai_Libraries', JSON.stringify(this.libraries));
+            },
+
+            renderLibraries() {
+                document.getElementById('library-dashboard').classList.remove('hidden');
+                document.getElementById('teacher-dashboard').classList.add('hidden');
+                const container = document.getElementById('libraries-container');
+                container.innerHTML = '';
+
+                this.libraries.forEach(lib => {
+                    const card = document.createElement('div');
+                    card.className = 'lib-card';
+                    card.onclick = () => this.openLibrary(lib.id);
+                    card.innerHTML = `
+                        <button class="lib-card-del" onclick="event.stopPropagation(); app.deleteLibrary('${lib.id}')">🗑</button>
+                        <div class="lib-card-title">${lib.name}</div>
+                        <div class="lib-card-stats">📚 Tổng: ${lib.questions.length} câu hỏi</div>
+                    `;
+                    container.appendChild(card);
+                });
+            },
+
+            createNewLibrary() {
+                ui.prompt("Nhập tên bộ đề mới (Ví dụ: Kiểm tra 15p Lớp 10):", "", (name) => {
+                    if(!name) return; 
+                    this.libraries.push({
+                        id: 'lib_' + Date.now(),
+                        name: name, bgBase64: '',
+                        settings: { time: 15, total: 0, biet:0, hieu:0, vd:0, mcq:0, tf:0, sheetUrl: 'https://script.google.com/macros/s/AKfycbxkw20IzTSihDBfugfukFofb_EfCQ50lKN3wGodlESW6hksTCdNL0hxeR0_YE553Tb3Qw/exec' },
+                        questions: []
+                    });
+                    this.saveLocal();
+                    this.renderLibraries();
+                });
+            },
+
+            deleteLibrary(id) {
+                ui.showConfirm("Bạn có chắc chắn muốn xóa bộ đề này? Dữ liệu không thể khôi phục.", () => {
+                    this.libraries = this.libraries.filter(l => l.id !== id);
+                    this.saveLocal();
+                    this.renderLibraries();
+                });
+            },
+
+            openLibrary(id) {
+                this.currentLibId = id;
+                document.getElementById('library-dashboard').classList.add('hidden');
+                document.getElementById('teacher-dashboard').classList.remove('hidden');
+                this.renderCurrentLibrary();
+            },
+
+            backToLibraries() {
+                this.currentLibId = null;
+                this.renderLibraries();
+            },
+
+            getCurrentLib() {
+                return this.libraries.find(l => l.id === this.currentLibId);
+            },
+
+            renameCurrentLibrary() {
+                const lib = this.getCurrentLib();
+                ui.prompt("Sửa tên bộ đề:", lib.name, (newName) => {
+                    if(newName) { lib.name = newName; this.saveLocal(); this.renderCurrentLibrary(); }
+                });
+            },
+
+            renderCurrentLibrary() {
+                const lib = this.getCurrentLib();
+                document.getElementById('current-lib-title').innerText = lib.name;
+                document.getElementById('q-count').innerText = lib.questions.length;
+                
+                const container = document.getElementById('q-list-container');
+                container.innerHTML = '';
+
+                lib.questions.forEach((q, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'q-item';
+                    let ansText = `<span class="correct-ans">${String.fromCharCode(65 + parseInt(q.correctAnswer))}. ${q.options[q.correctAnswer]}</span>`;
+                    
+                    let lvlClass = q.level==='Vận dụng'?'vd':(q.level==='Hiểu'?'hieu':'');
+                    let typClass = q.type==='tf'?'tf':'';
+                    let badges = `<span class="q-badge ${lvlClass}">${q.level||'Biết'}</span>`;
+                    badges += `<span class="q-badge ${typClass}">${q.type==='tf'?'Đúng/Sai':'4 Lựa chọn'}</span>`;
+
+                    div.innerHTML = `
+                        <div class="q-item-content">
+                            <div style="margin-bottom:5px;">${badges} <strong>Câu ${index + 1}:</strong></div>
+                            ${q.content}
+                            <div style="font-size:0.9rem; margin-top:5px;">Đ/A: ${ansText}</div>
+                        </div>
+                        <div class="q-item-actions">
+                            <button class="btn btn-blue" style="padding: 5px 10px;" onclick="app.editQuestion(${index})">Sửa</button>
+                            <button class="btn btn-red" style="padding: 5px 10px;" onclick="app.deleteQuestion(${index})">Xóa</button>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            },
+
+            // --- Modal Settings ---
+            showSettingsModal() {
+                const lib = this.getCurrentLib();
+                const set = lib.settings;
+                document.getElementById('set-time').value = set.time || 15;
+                document.getElementById('set-total').value = set.total || 0;
+                document.getElementById('set-biet').value = set.biet || '';
+                document.getElementById('set-hieu').value = set.hieu || '';
+                document.getElementById('set-vd').value = set.vd || '';
+                document.getElementById('set-mcq').value = set.mcq || '';
+                document.getElementById('set-tf').value = set.tf || '';
+                document.getElementById('set-sheet-url').value = set.sheetUrl || 'https://script.google.com/macros/s/AKfycbxkw20IzTSihDBfugfukFofb_EfCQ50lKN3wGodlESW6hksTCdNL0hxeR0_YE553Tb3Qw/exec';
+                document.getElementById('modal-settings').classList.remove('hidden');
+            },
+
+            saveSettings() {
+                const lib = this.getCurrentLib();
+                lib.settings = {
+                    time: parseInt(document.getElementById('set-time').value) || 0,
+                    total: parseInt(document.getElementById('set-total').value) || 0,
+                    biet: parseInt(document.getElementById('set-biet').value) || 0,
+                    hieu: parseInt(document.getElementById('set-hieu').value) || 0,
+                    vd: parseInt(document.getElementById('set-vd').value) || 0,
+                    mcq: parseInt(document.getElementById('set-mcq').value) || 0,
+                    tf: parseInt(document.getElementById('set-tf').value) || 0,
+                    sheetUrl: document.getElementById('set-sheet-url').value.trim()
+                };
+                this.saveLocal();
+                document.getElementById('modal-settings').classList.add('hidden');
+                ui.showAlert("Đã lưu cấu trúc đề thi!");
+            },
+
+            handleBgUpload(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const lib = this.getCurrentLib();
+                    lib.bgBase64 = event.target.result;
+                    this.saveLocal();
+                    ui.showAlert("Đã lưu ảnh nền thành công! Ảnh sẽ được nhúng vào file xuất.");
+                };
+                reader.readAsDataURL(file);
+            },
+
+            // --- Single Question ---
+            showAddModal() {
+                this.editingQIndex = null;
+                document.getElementById('single-q-title').innerText = "Thêm Câu Hỏi";
+                document.getElementById('single-q-content').value = '';
+                [0,1,2,3].forEach(i => document.getElementById(`opt-${i}`).value = '');
+                this.toggleQType();
+                document.getElementById('modal-single-q').classList.remove('hidden');
+            },
+
+            editQuestion(index) {
+                this.editingQIndex = index;
+                const q = this.getCurrentLib().questions[index];
+                document.getElementById('single-q-title').innerText = "Sửa Câu Hỏi";
+                
+                document.getElementById('single-q-type').value = q.type;
+                document.getElementById('single-q-level').value = q.level || 'Biết';
+                document.getElementById('single-q-content').value = q.content;
+                
+                this.toggleQType(); // Cập nhật ẩn hiện CD
+                
+                document.getElementById('opt-0').value = q.options[0] || '';
+                document.getElementById('opt-1').value = q.options[1] || '';
+                document.getElementById('opt-2').value = q.options[2] || '';
+                document.getElementById('opt-3').value = q.options[3] || '';
+                
+                document.getElementById('single-q-correct').value = q.correctAnswer;
+                
+                document.getElementById('modal-single-q').classList.remove('hidden');
+            },
+
+            toggleQType() {
+                const type = document.getElementById('single-q-type').value;
+                const mcqEls = document.querySelectorAll('.mcq-only');
+                if (type === 'tf') {
+                    mcqEls.forEach(el => el.classList.add('hidden'));
+                    document.getElementById('opt-0').value = 'Đúng';
+                    document.getElementById('opt-1').value = 'Sai';
+                    if(document.getElementById('single-q-correct').value > 1) {
+                        document.getElementById('single-q-correct').value = 0;
+                    }
+                } else {
+                    mcqEls.forEach(el => el.classList.remove('hidden'));
+                }
+            },
+
+            saveSingleQuestion() {
+                const content = document.getElementById('single-q-content').value.trim();
+                if (!content) { ui.showAlert("Vui lòng nhập nội dung!"); return; }
+
+                const type = document.getElementById('single-q-type').value;
+                const level = document.getElementById('single-q-level').value;
+                let options = [];
+                for(let i=0; i< (type==='tf'?2:4); i++) options.push(document.getElementById(`opt-${i}`).value.trim());
+                const correct = parseInt(document.getElementById('single-q-correct').value);
+
+                const qData = {
+                    id: (this.editingQIndex !== null) ? this.getCurrentLib().questions[this.editingQIndex].id : ('q_' + Date.now()), 
+                    type, level, content, options, correctAnswer: correct
+                };
+
+                if (this.editingQIndex !== null) {
+                    this.getCurrentLib().questions[this.editingQIndex] = qData; // Cập nhật câu cũ
+                } else {
+                    this.getCurrentLib().questions.push(qData); // Thêm câu mới
+                }
+
+                this.editingQIndex = null;
+                this.saveLocal();
+                this.renderCurrentLibrary();
+                document.getElementById('modal-single-q').classList.add('hidden');
+            },
+
+            deleteQuestion(index) {
+                ui.showConfirm("Xóa câu này?", () => {
+                    this.getCurrentLib().questions.splice(index, 1);
+                    this.saveLocal();
+                    this.renderCurrentLibrary();
+                });
+            },
+
+            // --- Bulk Import ---
+            showBulkModal() {
+                document.getElementById('bulk-text').value = '';
+                document.getElementById('modal-bulk-q').classList.remove('hidden');
+            },
+
+            processBulk() {
+                const text = document.getElementById('bulk-text').value;
+                if(!text.trim()) { ui.showAlert("Chưa nhập văn bản!"); return; }
+
+                const normalizedText = text.replace(/\r\n/g, '\n');
+                const blocks = normalizedText.split(/(?=Câu\s+\d+)/i).filter(b => b.trim().length > 10);
+                let count = 0;
+
+                blocks.forEach(block => {
+                    try {
+                        let lines = block.split('\n');
+                        let firstLine = lines[0].toLowerCase();
+                        
+                        let level = 'Biết'; // default
+                        if(firstLine.includes('hiểu')) level = 'Hiểu';
+                        else if(firstLine.includes('vận dụng')) level = 'Vận dụng';
+
+                        let qTextMatch = block.match(/Câu\s+\d+(?:\s*-\s*[^:\n]*)?[:\.\-]?\s*([\s\S]*?)(?=\n[A-D]\.)/i);
+                        let qText = qTextMatch ? qTextMatch[1].trim() : "";
+                        
+                        let aMatch = block.match(/A\.\s*([^\n]*)/i);
+                        let bMatch = block.match(/B\.\s*([^\n]*)/i);
+                        let cMatch = block.match(/C\.\s*([^\n]*)/i);
+                        let dMatch = block.match(/D\.\s*([^\n]*)/i);
+                        let ansMatch = block.match(/Đáp án:\s*\*([A-D])/i);
+
+                        if(qText && ansMatch && aMatch && bMatch) {
+                            let ansChar = ansMatch[1].toUpperCase();
+                            let correctIndex = ['A','B','C','D'].indexOf(ansChar);
+                            let type = (cMatch && dMatch) ? 'mcq' : 'tf';
+                            
+                            let optionsArray = [];
+                            if (type === 'tf') {
+                                // Ép cứng 2 đáp án là Đúng và Sai cho loại câu này, loại bỏ các chữ A. B. dư thừa
+                                optionsArray = ["Đúng", "Sai", "", ""];
+                            } else {
+                                // Xóa bỏ ký tự thừa (Ví dụ: "A. " nằm ở đầu câu do người dùng gõ dư)
+                                const cleanOpt = (txt) => txt.replace(/^[A-D][\.\:\)]\s*/i, '').trim();
+                                optionsArray = [
+                                    cleanOpt(aMatch[1]),
+                                    cleanOpt(bMatch[1]),
+                                    cMatch ? cleanOpt(cMatch[1]) : "",
+                                    dMatch ? cleanOpt(dMatch[1]) : ""
+                                ];
+                            }
+
+                            this.getCurrentLib().questions.push({
+                                id: 'q_' + Date.now() + Math.random().toString(36).substr(2, 5),
+                                content: qText,
+                                options: optionsArray,
+                                correctAnswer: correctIndex, type, level
+                            });
+                            count++;
+                        }
+                    } catch(e) {}
+                });
+
+                if(count > 0) {
+                    this.saveLocal();
+                    this.renderCurrentLibrary();
+                    ui.showAlert(`Đã thêm thành công ${count} câu hỏi!`);
+                    document.getElementById('modal-bulk-q').classList.add('hidden');
+                } else {
+                    ui.showAlert("Không nhận diện được câu hỏi. Vui lòng kiểm tra lại định dạng.");
+                }
+            },
+
+            // --- Generate Exam based on Settings (ĐÃ SỬA LỖI HỤT CÂU HỎI) ---
+            generateExamQuestions() {
+                const lib = this.getCurrentLib();
+                let pool = [...lib.questions];
+                const set = lib.settings;
+                
+                let targetTotal = parseInt(set.total) || 0;
+                let reqBiet = parseInt(set.biet) || 0;
+                let reqHieu = parseInt(set.hieu) || 0;
+                let reqVD = parseInt(set.vd) || 0;
+
+                // Hàm xáo trộn mảng
+                const shuffle = (array) => array.sort(() => Math.random() - 0.5);
+
+                // Nếu không có yêu cầu gì, trả về tất cả
+                if (targetTotal === 0 && reqBiet === 0 && reqHieu === 0 && reqVD === 0) {
+                    return shuffle(pool); 
+                }
+
+                let result = [];
+                
+                // Phân loại mảng
+                let poolBiet = shuffle(pool.filter(q => q.level === 'Biết'));
+                let poolHieu = shuffle(pool.filter(q => q.level === 'Hiểu'));
+                let poolVD = shuffle(pool.filter(q => q.level === 'Vận dụng'));
+
+                // Bốc theo yêu cầu Nhận thức
+                if (reqBiet > 0) result = result.concat(poolBiet.splice(0, reqBiet));
+                if (reqHieu > 0) result = result.concat(poolHieu.splice(0, reqHieu));
+                if (reqVD > 0) result = result.concat(poolVD.splice(0, reqVD));
+
+                // NẾU VẪN CHƯA ĐỦ TỔNG SỐ CÂU (Target Total) -> Lấy bù ngẫu nhiên từ các câu còn sót lại
+                if (targetTotal > 0 && result.length < targetTotal) {
+                    let remainingPool = shuffle([...poolBiet, ...poolHieu, ...poolVD]);
+                    let needed = targetTotal - result.length;
+                    result = result.concat(remainingPool.splice(0, needed));
+                }
+
+                // Nếu kết quả dài hơn số tổng quy định, cắt bớt cho chuẩn xác
+                if (targetTotal > 0 && result.length > targetTotal) {
+                    result = result.slice(0, targetTotal);
+                }
+
+                // Trả về bộ đề đã được xáo trộn lần cuối
+                return shuffle(result);
+            },
+
+            getExportData() {
+                const lib = this.getCurrentLib();
+                return {
+                    title: lib.name,
+                    timeLimit: lib.settings.time || 0,
+                    bgBase64: lib.bgBase64 || '',
+                    sheetUrl: lib.settings.sheetUrl || '',
+                    questions: this.generateExamQuestions() 
+                };
+            },
+
+            previewGame() {
+                if(this.getCurrentLib().questions.length === 0) { ui.showAlert("Ngân hàng câu hỏi đang trống!"); return; }
+                const exportData = this.getExportData();
+                
+                document.getElementById('teacher-dashboard').classList.add('hidden');
+                document.getElementById('game-container').classList.remove('hidden');
+                document.getElementById('teacher-home-btn').classList.remove('hidden');
+                
+                if (exportData.bgBase64) {
+                    document.getElementById('game-bg-layer').style.backgroundImage = `url('${exportData.bgBase64}')`;
+                }
+                
+                gameEngine.init(exportData, true); // true = isPreview
+            },
+
+            exportStudentHTML() {
+                if(this.getCurrentLib().questions.length === 0) { ui.showAlert("Không có câu hỏi nào để xuất!"); return; }
+                
+                ui.showConfirm("Hệ thống sẽ tạo ra 1 file HTML duy nhất chứa toàn bộ dữ liệu cấu trúc đề thi bạn đã thiết lập. Tiến hành tải xuống?", () => {
+                    const data = this.getExportData();
+                    
+                    // KHẮC PHỤC LỖI CHỚP MÀN HÌNH VÀ LỘ ĐÁP ÁN: 
+                    // Tạo một bản sao chép của cấu trúc Web để dọn dẹp trước khi xuất
+                    const cloneDoc = document.documentElement.cloneNode(true);
+                    
+                    // 1. Ẩn và xóa sạch toàn bộ HTML phần giao diện Giáo viên (Chống học sinh F12 xem trộm)
+                    const libDash = cloneDoc.querySelector('#library-dashboard');
+                    if(libDash) { libDash.classList.add('hidden'); libDash.innerHTML = ''; }
+                    
+                    const teacherDash = cloneDoc.querySelector('#teacher-dashboard');
+                    if(teacherDash) { teacherDash.classList.add('hidden'); teacherDash.innerHTML = ''; }
+                    
+                    const teacherBtn = cloneDoc.querySelector('#teacher-home-btn');
+                    if(teacherBtn) { teacherBtn.classList.add('hidden'); }
+                    
+                    // 2. Kích hoạt sẵn màn hình chào mừng của Game Học sinh
+                    const gameContainer = cloneDoc.querySelector('#game-container');
+                    if(gameContainer) { gameContainer.classList.remove('hidden'); }
+                    
+                    const screenWelcome = cloneDoc.querySelector('#screen-welcome');
+                    if(screenWelcome) { screenWelcome.classList.remove('hidden'); }
+                    
+                    const screenExam = cloneDoc.querySelector('#screen-exam');
+                    if(screenExam) { screenExam.classList.add('hidden'); }
+                    
+                    const screenResult = cloneDoc.querySelector('#screen-result');
+                    if(screenResult) { screenResult.classList.add('hidden'); }
+                    
+                    // Lấy đoạn mã HTML đã được dọn dẹp sạch sẽ
+                    let htmlContent = cloneDoc.outerHTML;
+                    
+                    const injectionStr = `window.isStudentExport = true; \n        window.exportedData = ${JSON.stringify(data)};`;
+                    htmlContent = htmlContent.replace(/window\.isStudentExport = false;[ \s\S]*?window\.exportedData = null;/, injectionStr);
+                    
+                    const blob = new Blob([htmlContent], {type: "text/html;charset=utf-8"});
+                    const url = URL.createObjectURL(blob);
+                    
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `KT_${data.title.replace(/\s+/g, '_')}.html`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+            }
+        };
+
+        const gameEngine = {
+            data: null, isPreview: false, isPlaying: false,
+            state: { playerName: '', playerClass: '', questions: [], currentQIndex: 0, userAnswers: [], qStates: [], timeLeft: 0, timerInterval: null, cheatCount: 0 },
+
+            init(configData, isPreview = false) {
+                this.data = configData; this.isPreview = isPreview;
+                document.getElementById('display-quiz-title').innerText = this.data.title;
+                document.getElementById('screen-welcome').classList.remove('hidden');
+                document.getElementById('screen-exam').classList.add('hidden');
+                document.getElementById('screen-result').classList.add('hidden');
+                
+                document.removeEventListener("visibilitychange", this.visibilityHandler);
+                this.visibilityHandler = () => this.handleVisibilityChange();
+                document.addEventListener("visibilitychange", this.visibilityHandler);
+            },
+
+            startExam() {
+                const name = document.getElementById('player-name').value.trim();
+                const playerClass = document.getElementById('player-class').value.trim();
+                
+                if (!name || !playerClass) { 
+                    ui.showAlert("Vui lòng nhập đầy đủ Họ Tên và Lớp của bạn để bắt đầu!"); 
+                    return; 
+                }
+                
+                this.state.playerName = name; 
+                this.state.playerClass = playerClass;
+                this.isPlaying = true; 
+                this.state.cheatCount = 0;
+                
+                let pool = [...this.data.questions];
+                pool.sort(() => Math.random() - 0.5);
+                
+                this.state.questions = pool;
+                this.state.currentQIndex = 0;
+                this.state.userAnswers = Array(pool.length).fill(null);
+                this.state.qStates = Array(pool.length).fill('unanswered');
+
+                document.getElementById('screen-welcome').classList.add('hidden');
+                document.getElementById('screen-exam').classList.remove('hidden');
+
+                if (this.data.timeLimit > 0) {
+                    this.startTimer(this.data.timeLimit * 60);
+                } else {
+                    document.getElementById('quiz-timer-text').innerText = "Vô cực";
+                }
+
+                this.renderSidebar();
+                this.loadQuestion();
+            },
+
+            handleVisibilityChange() {
+                if (document.hidden && this.isPlaying && !this.isPreview) {
+                    this.state.cheatCount++;
+                    if (this.state.cheatCount === 1) {
+                        ui.showAlert("⚠️ CẢNH BÁO VI PHẠM (LẦN 1) ⚠️\nBạn đã chuyển tab/Mở ứng dụng khác. Nếu tái phạm, hệ thống sẽ TỰ ĐỘNG NỘP BÀI.");
+                    } else if (this.state.cheatCount >= 2) {
+                        ui.showAlert("❌ ĐÌNH CHỈ THI ❌\nBạn đã vi phạm quy chế thi lần 2. Hệ thống tự động thu bài!", () => {
+                            this.submitExam(true);
+                        });
+                    }
+                }
+            },
+
+            renderSidebar() {
+                const grid = document.getElementById('q-nav-grid');
+                grid.innerHTML = '';
+                this.state.questions.forEach((q, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = `q-nav-btn ${this.state.qStates[index]}`;
+                    if(index === this.state.currentQIndex) btn.classList.add('active');
+                    btn.innerText = index + 1;
+                    btn.onclick = () => this.jumpToQuestion(index);
+                    grid.appendChild(btn);
+                });
+            },
+
+            loadQuestion() {
+                if(this.state.questions.length === 0) return;
+                const q = this.state.questions[this.state.currentQIndex];
+                document.getElementById('quiz-progress').innerText = `${this.state.currentQIndex + 1}/${this.state.questions.length}`;
+                document.getElementById('quiz-question').innerText = `Câu ${this.state.currentQIndex + 1}: ${q.content}`;
+                
+                const optionsContainer = document.getElementById('quiz-options');
+                optionsContainer.innerHTML = '';
+                const letters = ['A', 'B', 'C', 'D'];
+                const savedAnswer = this.state.userAnswers[this.state.currentQIndex];
+                
+                q.options.forEach((optText, index) => {
+                    // Nếu là câu đúng sai (tf) thì chỉ lấy index 0 và 1, bỏ C, D kể cả có text rỗng
+                    if (q.type === 'tf' && index > 1) return; 
+                    if (!optText && q.type !== 'tf') return; 
+
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    if(savedAnswer === index) btn.classList.add('selected');
+                    btn.innerHTML = `<span class="option-letter">${letters[index]}</span> <span>${optText}</span>`;
+                    btn.onclick = () => this.selectAnswer(index);
+                    optionsContainer.appendChild(btn);
+                });
+            },
+
+            selectAnswer(index) {
+                this.state.userAnswers[this.state.currentQIndex] = index;
+                this.state.qStates[this.state.currentQIndex] = 'answered';
+                this.renderSidebar();
+                this.renderOptionsHighlight();
+            },
+            
+            renderOptionsHighlight() {
+                const savedAnswer = this.state.userAnswers[this.state.currentQIndex];
+                const btns = document.getElementById('quiz-options').querySelectorAll('.option-btn');
+                btns.forEach((btn, idx) => {
+                    if(idx === savedAnswer) btn.classList.add('selected'); else btn.classList.remove('selected');
+                });
+            },
+
+            markCurrentAsSkipped() {
+                if(this.state.qStates[this.state.currentQIndex] === 'unanswered') {
+                    this.state.qStates[this.state.currentQIndex] = 'skipped';
+                }
+            },
+
+            nextQuestion() {
+                if(this.state.questions.length <= 1) return;
+                this.markCurrentAsSkipped();
+                this.state.currentQIndex = (this.state.currentQIndex + 1) % this.state.questions.length;
+                this.loadQuestion(); this.renderSidebar();
+            },
+
+            prevQuestion() {
+                if(this.state.questions.length <= 1) return;
+                this.markCurrentAsSkipped();
+                this.state.currentQIndex = (this.state.currentQIndex - 1 + this.state.questions.length) % this.state.questions.length;
+                this.loadQuestion(); this.renderSidebar();
+            },
+
+            skipQuestion() {
+                this.state.qStates[this.state.currentQIndex] = 'skipped';
+                if(this.state.questions.length > 1) {
+                    this.state.currentQIndex = (this.state.currentQIndex + 1) % this.state.questions.length;
+                    this.loadQuestion(); 
+                }
+                this.renderSidebar();
+            },
+            
+            jumpToQuestion(idx) {
+                this.markCurrentAsSkipped();
+                this.state.currentQIndex = idx;
+                this.loadQuestion(); this.renderSidebar();
+            },
+
+            startTimer(seconds) {
+                clearInterval(this.state.timerInterval);
+                this.state.timeLeft = seconds;
+                const textEl = document.getElementById('quiz-timer-text');
+                
+                const updateText = (s) => {
+                    const m = Math.floor(s/60).toString().padStart(2, '0');
+                    const sec = (s%60).toString().padStart(2, '0');
+                    textEl.innerText = `${m}:${sec}`;
+                };
+                updateText(this.state.timeLeft);
+
+                this.state.timerInterval = setInterval(() => {
+                    this.state.timeLeft--;
+                    updateText(this.state.timeLeft);
+                    if(this.state.timeLeft <= 60) textEl.style.animation = 'pulseTime 1s infinite';
+                    if(this.state.timeLeft <= 0) {
+                        clearInterval(this.state.timerInterval);
+                        ui.showAlert("Đã hết thời gian làm bài! Hệ thống tự động nộp bài.", () => { this.submitExam(true); });
+                    }
+                }, 1000);
+            },
+            
+            submitExamConfirm() {
+                const unanswered = this.state.qStates.filter(s => s !== 'answered').length;
+                if(unanswered > 0) {
+                    ui.showConfirm(`Bạn còn ${unanswered} câu chưa chọn đáp án. Bạn có chắc chắn muốn nộp bài không?`, () => { this.submitExam(); });
+                } else {
+                    ui.showConfirm("Bạn đã hoàn thành 100% câu hỏi. Nộp bài ngay?", () => { this.submitExam(); });
+                }
+            },
+
+            submitExam(force = false) {
+                this.isPlaying = false;
+                clearInterval(this.state.timerInterval);
+                document.getElementById('quiz-timer-text').style.animation = 'none';
+
+                let correctCount = 0;
+                this.state.questions.forEach((q, index) => {
+                    const uAns = this.state.userAnswers[index];
+                    if (uAns !== null && uAns.toString() === q.correctAnswer.toString()) correctCount++;
+                });
+
+                let totalScore = ((correctCount / this.state.questions.length) * 10).toFixed(1);
+
+                const finishUp = () => {
+                    document.getElementById('screen-exam').classList.add('hidden');
+                    document.getElementById('screen-result').classList.remove('hidden');
+                    
+                    document.getElementById('result-name').innerText = `${this.state.playerName} - Lớp: ${this.state.playerClass}`;
+                    document.getElementById('result-score').innerText = totalScore;
+                    document.getElementById('result-stats').innerText = `Đúng: ${correctCount} / ${this.state.questions.length} câu`;
+                };
+
+                // Gửi dữ liệu về Google Sheets nếu có link và không phải chế độ xem trước
+                if (this.data.sheetUrl && !this.isPreview) {
+                    const btn = document.querySelector('.exam-sidebar .btn-blue');
+                    if (btn) { btn.innerText = "ĐANG LƯU ĐIỂM..."; btn.disabled = true; }
+
+                    const formData = new URLSearchParams();
+                    formData.append('HoTen', this.state.playerName);
+                    formData.append('Lop', this.state.playerClass);
+                    formData.append('Diem', totalScore);
+                    formData.append('DeThi', this.data.title);
+
+                    fetch(this.data.sheetUrl, {
+                        method: 'POST',
+                        mode: 'no-cors', // Bỏ qua chặn CORS của trình duyệt
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: formData
+                    }).then(() => {
+                        finishUp(); // Gửi xong thì hiển thị kết quả
+                    }).catch((err) => {
+                        console.error(err);
+                        finishUp(); // Bị lỗi kết nối mạng vẫn cho học sinh xem điểm
+                    });
+                } else {
+                    finishUp();
+                }
+            },
+
+            exitPreview() {
+                this.isPlaying = false;
+                clearInterval(this.state.timerInterval);
+                document.getElementById('screen-welcome').classList.add('hidden');
+                document.getElementById('screen-exam').classList.add('hidden');
+                document.getElementById('screen-result').classList.add('hidden');
+                document.getElementById('teacher-home-btn').classList.add('hidden');
+                
+                document.getElementById('game-bg-layer').style.backgroundImage = 'none';
+                document.getElementById('teacher-dashboard').classList.remove('hidden');
+            }
+        };
+
+        window.onload = () => { app.init(); };
+    </script>
+
+</body></html>
